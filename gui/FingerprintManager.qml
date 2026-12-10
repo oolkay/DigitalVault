@@ -20,13 +20,13 @@ Item {
                 Text {
                     text: "Fingerprint Management"
                     color: Theme.textPrimary
-                    font { pixelSize: 26; bold: true; family: "Inter" }
+                    font { pixelSize: 26; bold: true; family: Theme.fontFamily }
                     Behavior on color { ColorAnimation { duration: 250 } }
                 }
                 Text {
                     text: vaultController.fingerprintCount + " enrolled fingerprints"
                     color: Theme.textSecondary
-                    font { pixelSize: 13; family: "Inter" }
+                    font { pixelSize: 13; family: Theme.fontFamily }
                     Behavior on color { ColorAnimation { duration: 250 } }
                 }
             }
@@ -48,7 +48,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: 8
                     Text { text: "+"; color: "white"; font { pixelSize: 20; bold: true } }
-                    Text { text: "Add Fingerprint"; color: "white"; font { pixelSize: 14; bold: true; family: "Inter" } }
+                    Text { text: "Add Fingerprint"; color: "white"; font { pixelSize: 14; bold: true; family: Theme.fontFamily } }
                 }
                 MouseArea {
                     id: addMouse
@@ -80,12 +80,12 @@ Item {
                     Text {
                         text: "Place finger on sensor"
                         color: Theme.accent
-                        font { pixelSize: 13; bold: true; family: "Inter" }
+                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                     }
                     Text {
-                        text: "Sensor communicates via STM32 → HAL → FUSE. Each fingerprint maps to a unique slot on the AS608 module."
+                        text: "Add or rename fingerprints used by your vaults."
                         color: Theme.textSecondary
-                        font { pixelSize: 11; family: "Inter" }
+                        font { pixelSize: 11; family: Theme.fontFamily }
                         Behavior on color { ColorAnimation { duration: 250 } }
                     }
                 }
@@ -118,7 +118,7 @@ Item {
 
                     // Index badge
                     Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
+                        Layout.alignment: Qt.AlignVCenter
                         width: 42; height: 42; radius: 10
                         color: Theme.accentGlow
                         Text {
@@ -130,7 +130,7 @@ Item {
                     }
 
                     Column {
-                        anchors.verticalCenter: parent.verticalCenter
+                        Layout.alignment: Qt.AlignVCenter
                         spacing: 3
                         
                         // Name / Edit Field
@@ -141,7 +141,7 @@ Item {
                                 visible: !editing
                                 text: vaultController.fingerprintLabel(index)
                                 color: Theme.textPrimary
-                                font { pixelSize: 14; bold: true; family: "Inter" }
+                                font { pixelSize: 14; bold: true; family: Theme.fontFamily }
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             
@@ -151,7 +151,7 @@ Item {
                                 anchors.fill: parent
                                 text: vaultController.fingerprintLabel(index)
                                 color: Theme.textPrimary
-                                font { pixelSize: 13; family: "Inter" }
+                                font { pixelSize: 13; family: Theme.fontFamily }
                                 background: Rectangle {
                                     color: Theme.bgOverlay
                                     border.color: Theme.accent
@@ -166,9 +166,9 @@ Item {
                         }
 
                         Text {
-                            text: "Slot " + index + " • AS608 Module • Registered"
+                            text: "Registered fingerprint"
                             color: Theme.textSecondary
-                            font { pixelSize: 11; family: "Inter" }
+                            font { pixelSize: 11; family: Theme.fontFamily }
                         }
                     }
 
@@ -176,12 +176,12 @@ Item {
 
                     // Edit Button
                     Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
+                        Layout.alignment: Qt.AlignVCenter
                         width: 34; height: 34; radius: 17
                         color: editMouse.containsMouse ? Theme.bgOverlay : "transparent"
                         Text {
                             anchors.centerIn: parent
-                            text: editing ? "💾" : "✏️"
+                            text: editing ? "OK" : "Edit"
                             font.pixelSize: 14
                         }
                         MouseArea {
@@ -201,7 +201,7 @@ Item {
 
                     // Status chip
                     Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
+                        Layout.alignment: Qt.AlignVCenter
                         width: chipLabel.width + 16; height: 24; radius: 12
                         color: Theme.successBg
                         Behavior on color { ColorAnimation { duration: 250 } }
@@ -210,13 +210,13 @@ Item {
                             anchors.centerIn: parent
                             text: "Active"
                             color: Theme.success
-                            font { pixelSize: 11; bold: true; family: "Inter" }
+                            font { pixelSize: 11; bold: true; family: Theme.fontFamily }
                         }
                     }
 
                     // Remove button
                     Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
+                        Layout.alignment: Qt.AlignVCenter
                         width: 90; height: 34; radius: 17
                         color: rmMouse.containsMouse ? Theme.dangerBg : "transparent"
                         border.color: rmMouse.containsMouse ? Theme.danger : Theme.border
@@ -227,7 +227,7 @@ Item {
                             anchors.centerIn: parent
                             text: "Remove"
                             color: Theme.danger
-                            font { pixelSize: 12; bold: true; family: "Inter" }
+                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                         }
                         MouseArea {
                             id: rmMouse
@@ -248,7 +248,7 @@ Item {
                 text: "No fingerprints enrolled yet.\nPress \"Add Fingerprint\" to register."
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.textMuted
-                font { pixelSize: 14; family: "Inter" }
+                font { pixelSize: 14; family: Theme.fontFamily }
                 visible: vaultController.fingerprintCount === 0
                 Behavior on color { ColorAnimation { duration: 250 } }
             }

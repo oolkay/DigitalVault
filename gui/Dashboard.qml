@@ -1,14 +1,27 @@
 import QtQuick
 import QtQuick.Controls
-import DigitalVault
 import QtQuick.Layouts
-import QtQuick.Dialogs
+import DigitalVault
 
 Item {
     id: dashboardPage
+    width: parent ? parent.width : 0
+    height: parent ? parent.height : 0
 
-    ScrollView {
+    Component.onCompleted: {
+        if (vaultController.selectedDevice === ""
+                && vaultController.registeredVaults.length > 0) {
+            vaultController.setSelectedDevice(
+                vaultController.registeredVaults[0].path)
+        }
+    }
+
+    Item {
+        id: pageContent
         anchors.fill: parent
+
+        ScrollView {
+            anchors.fill: parent
         contentWidth: availableWidth
         clip: true
 
@@ -20,332 +33,244 @@ Item {
             topPadding: 12
             bottomPadding: 24
 
-            // Title row
-            RowLayout {
+            Rectangle {
                 width: parent.width
-                Text {
-                    text: "Dashboard"
-                    color: Theme.textPrimary
-                    font { pixelSize: 26; bold: true; family: "Inter" }
-                    Behavior on color { ColorAnimation { duration: 250 } }
-                }
-                Item { Layout.fillWidth: true }
-            }
+                height: sensorBannerLayout.implicitHeight + 20
+                visible: !vaultController.sensorConnected
+                radius: 8
+                color: Theme.warningBg
+                border.color: Theme.warning
+                border.width: 1
 
-            // ── Top stat cards ────────────────────────────────────
-            Row {
-                width: parent.width
-                spacing: 16
+                RowLayout {
+                    id: sensorBannerLayout
+                    anchors {
+                        fill: parent
+                        leftMargin: 14
+                        rightMargin: 12
+                        topMargin: 10
+                        bottomMargin: 10
+                    }
+                    spacing: 10
 
-                Repeater {
-                    model: [
-                        { label: "Vault Status",   value: vaultController.isLocked ? "Locked" : "Mounted",  icon: "🔒", accent: vaultController.isLocked ? Theme.danger : Theme.success },
-                        { label: "Fingerprints",   value: vaultController.fingerprintCount + " registered", icon: "☝",  accent: Theme.accent },
-                        { label: "Encryption",     value: "AES-256-XTS",  icon: "🔑", accent: Theme.warning },
-                        { label: "HAL Status",     value: "Simulator",    icon: "⚡", accent: Theme.success }
-                    ]
-                    delegate: Rectangle {
-                        width: (parent.width - 48) / 4
-                        height: 90
-                        radius: Theme.radius
-                        color: Theme.bgCard
-                        border.color: Theme.border
-                        border.width: 1
-                        Behavior on color { ColorAnimation { duration: 250 } }
-                        Behavior on border.color { ColorAnimation { duration: 250 } }
-
-                        // top accent line
-                        Rectangle {
-                            anchors { top: parent.top; left: parent.left; right: parent.right }
-                            height: 3
-                            radius: parent.radius
-                            color: modelData.accent
-                        }
-
-                        Column {
-                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16; topMargin: 18 }
-                            spacing: 6
-                            Row {
-                                spacing: 8
-                                Text { text: modelData.icon; font.pixelSize: 16 }
-                                Text {
-                                    text: modelData.label
-                                    color: Theme.textSecondary
-                                    font { pixelSize: 11; bold: true; family: "Inter"; letterSpacing: 0.5 }
-                                    Behavior on color { ColorAnimation { duration: 250 } }
-                                }
-                            }
-                            Text {
-                                text: modelData.value
-                                color: modelData.accent
-                                font { pixelSize: 15; bold: true; family: "Inter" }
-                            }
+                    Rectangle {
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
+                        radius: 11
+                        color: Theme.bgSurface
+                        border.color: Theme.warning
+                        Text {
+                            anchors.centerIn: parent
+                            text: "!"
+                            color: Theme.warning
+                            font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                         }
                     }
-                }
-            }
 
-            // ── Middle row: vault control + devices ───────────────
-            Row {
-                width: parent.width
-                height: 260
-                spacing: 20
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
 
-                // Vault control panel
-                Rectangle {
-                    width: parent.width * 0.42
-                    height: parent.height
-                    radius: Theme.radius
-                    color: Theme.bgCard
-                    border.color: Theme.border
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: 250 } }
-                    Behavior on border.color { ColorAnimation { duration: 250 } }
-
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: 20
-
-                        // Fingerprint ring
-                        Item {
-                            width: 110; height: 110
-                            anchors.horizontalCenter: parent.horizontalCenter
-
-                            // Outer glow ring
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 110; height: 110
-                                radius: 55
-                                color: "transparent"
-                                border.color: vaultController.isLocked ? Theme.danger : Theme.success
-                                border.width: 2
-                                opacity: 0.4
-                            }
-                            // Inner circle
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 84; height: 84
-                                radius: 42
-                                color: vaultController.isLocked ? Theme.dangerBg : Theme.successBg
-                                Behavior on color { ColorAnimation { duration: 400 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "☝"
-                                    font.pixelSize: 36
-                                    color: vaultController.isLocked ? Theme.danger : Theme.success
-                                    Behavior on color { ColorAnimation { duration: 400 } }
-                                }
-                            }
-                            // Pulse animation
-                            SequentialAnimation on scale {
-                                running: !vaultController.isLocked
-                                loops: Animation.Infinite
-                                NumberAnimation { to: 1.05; duration: 800; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 1.00; duration: 800; easing.type: Easing.InOutSine }
-                            }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Fingerprint sensor is not ready"
+                            color: Theme.textPrimary
+                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                            wrapMode: Text.Wrap
                         }
 
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: vaultController.vaultStatusText
-                            color: Theme.textPrimary
-                            font { pixelSize: 17; bold: true; family: "Inter" }
-                            Behavior on color { ColorAnimation { duration: 250 } }
+                            Layout.fillWidth: true
+                            text: vaultController.sensorStatusText
+                            color: Theme.textSecondary
+                            font { pixelSize: 11; family: Theme.fontFamily }
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: sensorBannerLink.implicitWidth + 22
+                        Layout.preferredHeight: 32
+                        radius: Theme.radiusSm
+                        color: sensorBannerMouse.containsMouse ? Theme.bgHover : Theme.bgSurface
+                        border.color: Theme.border
+
+                        Text {
+                            id: sensorBannerLink
+                            anchors.centerIn: parent
+                            text: "Open settings"
+                            color: Theme.accent
+                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                         }
 
-                        // Action button
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 160; height: 42
-                            radius: 21
-                            color: vaultController.isLocked ? Theme.success : Theme.danger
-                            Behavior on color { ColorAnimation { duration: 300 } }
+                        MouseArea {
+                            id: sensorBannerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: vaultController.navigateToPage("Settings.qml")
+                        }
+                    }
+                }
+            }
 
-                            scale: btnMouse.containsMouse ? 1.04 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 150 } }
+            Column {
+                width: parent.width
+                spacing: 6
+                Text {
+                    text: "Vaults"
+                    color: Theme.textPrimary
+                    font { pixelSize: 26; bold: true; family: Theme.fontFamily }
+                }
+                Text {
+                    text: "Select a vault to unlock or manage access."
+                    color: Theme.textSecondary
+                    font { pixelSize: 13; family: Theme.fontFamily }
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                }
+            }
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: vaultController.isLocked ? "🔓  Unlock Vault" : "🔒  Lock Vault"
-                                color: "white"
-                                font { pixelSize: 14; bold: true; family: "Inter" }
+            RowLayout {
+                width: parent.width
+                spacing: 20
+
+                Item {
+                    Layout.preferredWidth: parent.width * 0.38
+                    Layout.maximumWidth: parent.width * 0.38
+                    Layout.alignment: Qt.AlignTop
+                    implicitHeight: vaultListCol.implicitHeight
+
+                    Column {
+                        id: vaultListCol
+                        width: parent.width
+                        spacing: 12
+
+                        Repeater {
+                            model: vaultController.registeredVaults
+                            delegate: VaultListItem {
+                                width: vaultListCol.width
+                                vaultData: modelData
+                                onClicked: vaultController.setSelectedDevice(modelData.path)
                             }
-                            MouseArea {
-                                id: btnMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: vaultController.toggleVault()
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: emptyState.implicitHeight + 48
+                            radius: Theme.radius
+                            color: Theme.bgCard
+                            border.color: Theme.border
+                            border.width: 1
+                            visible: vaultController.registeredVaults.length === 0
+
+                            Column {
+                                id: emptyState
+                                anchors.centerIn: parent
+                                width: parent.width - 48
+                                spacing: 16
+
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 48
+                                    height: 48
+                                    radius: Theme.radius
+                                    color: Theme.accentGlow
+                                    border.color: Theme.borderFocus
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "VG"
+                                        color: Theme.accent
+                                        font { pixelSize: 15; bold: true; family: Theme.fontFamily }
+                                    }
+                                }
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
+                                    text: "No vaults on this computer yet"
+                                    color: Theme.textPrimary
+                                    font { pixelSize: 16; bold: true; family: Theme.fontFamily }
+                                }
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
+                                    text: "Set up encryption or create a container on the Vault Manager page."
+                                    color: Theme.textSecondary
+                                    font { pixelSize: 12; family: Theme.fontFamily }
+                                }
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: createFirstBtn.implicitWidth + 32
+                                    height: 40
+                                    radius: 20
+                                    color: ctaMouse.containsMouse ? Theme.accentHover : Theme.accent
+                                    Text {
+                                        id: createFirstBtn
+                                        anchors.centerIn: parent
+                                        text: "Create your first vault"
+                                        color: "white"
+                                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                    }
+                                    MouseArea {
+                                        id: ctaMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: vaultController.navigateToPage("VaultManager.qml")
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                // Connected devices list
+                VaultDetailPanel {
+                    id: detailPanel
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: {
+                        const actionExtra = detail.isUnlocked ? 46 : 0
+                        if (!accessListExpanded)
+                            return 420 + actionExtra
+                        const count = detail.accessList ? detail.accessList.length : 0
+                        return 420 + actionExtra + Math.min(count, 4) * 42
+                    }
+                    Layout.alignment: Qt.AlignTop
+                    devicePath: vaultController.selectedDevice
+                    visible: vaultController.isSelectedDeviceVault
+                        && vaultController.registeredVaults.length > 0
+                }
+
                 Rectangle {
-                    width: parent.width - parent.children[0].width - 20
-                    height: parent.height
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 420
+                    Layout.alignment: Qt.AlignTop
                     radius: Theme.radius
                     color: Theme.bgCard
                     border.color: Theme.border
                     border.width: 1
-                    Behavior on color { ColorAnimation { duration: 250 } }
-                    Behavior on border.color { ColorAnimation { duration: 250 } }
-
-                    Column {
-                        anchors { fill: parent; margins: 20 }
-                        spacing: 14
-
-                        RowLayout {
-                            width: parent.width
-                            Text {
-                                text: "Connected Devices"
-                                color: Theme.textPrimary
-                                font { pixelSize: 15; bold: true; family: "Inter" }
-                                Behavior on color { ColorAnimation { duration: 250 } }
-                            }
-                            Item { Layout.fillWidth: true }
-                            Button {
-                                text: "+ Create New"
-                                flat: true
-                                font { pixelSize: 11; bold: true }
-                                palette.buttonText: Theme.accent
-                                onClicked: creationDialog.open()
-                            }
-                        }
-
-                        Repeater {
-                            model: vaultController.getStorageDevices()
-                            delegate: Rectangle {
-                                width: parent.width
-                                height: 62
-                                radius: 10
-                                color: (vaultController.isLocked && vaultController.selectedDevice === modelData.path) ? Theme.accentGlow : Theme.bgOverlay
-                                border.color: vaultController.selectedDevice === modelData.path ? Theme.accent : Theme.border
-                                border.width: vaultController.selectedDevice === modelData.path ? 2 : 1
-                                Behavior on color { ColorAnimation { duration: 250 } }
-                                Behavior on border.color { ColorAnimation { duration: 250 } }
-
-                                Row {
-                                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-                                    spacing: 14
-
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 38; height: 38; radius: 8
-                                        color: modelData.path.startsWith("/dev/") ? Theme.warningBg : Theme.accentGlow
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: modelData.path.startsWith("/dev/") ? "💾" : "🔐"
-                                            font.pixelSize: 18
-                                        }
-                                    }
-
-                                    Column {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 3
-                                        Text {
-                                            text: modelData.name
-                                            color: Theme.textPrimary
-                                            font { pixelSize: 13; bold: true; family: "Inter" }
-                                        }
-                                        Text {
-                                            text: modelData.description
-                                            color: Theme.textSecondary
-                                            font { pixelSize: 11; family: "Inter" }
-                                            width: 150
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-
-                                    Item { Layout.fillWidth: true }
-
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: statusLabel.width + 16; height: 24; radius: 12
-                                        color: vaultController.selectedDevice === modelData.path ? Theme.successBg : "transparent"
-                                        border.color: vaultController.selectedDevice === modelData.path ? Theme.success : Theme.border
-                                        Text {
-                                            id: statusLabel
-                                            anchors.centerIn: parent
-                                            text: vaultController.selectedDevice === modelData.path ? "SELECTED" : "SELECT"
-                                            color: vaultController.selectedDevice === modelData.path ? Theme.success : Theme.textMuted
-                                            font { pixelSize: 10; bold: true; family: "Inter" }
-                                        }
-                                    }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        vaultController.setSelectedDevice(modelData.path);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ── Activity feed ─────────────────────────────────────
-            Rectangle {
-                width: parent.width
-                height: 140
-                radius: Theme.radius
-                color: Theme.bgCard
-                border.color: Theme.border
-                border.width: 1
-                Behavior on color { ColorAnimation { duration: 250 } }
-                Behavior on border.color { ColorAnimation { duration: 250 } }
-
-                Column {
-                    anchors { fill: parent; margins: 20 }
-                    spacing: 12
+                    visible: !detailPanel.visible
+                        && vaultController.registeredVaults.length > 0
 
                     Text {
-                        text: "Recent Activity"
-                        color: Theme.textPrimary
-                        font { pixelSize: 15; bold: true; family: "Inter" }
-                        Behavior on color { ColorAnimation { duration: 250 } }
-                    }
-
-                    Repeater {
-                        model: [
-                            { time: "01:47", msg: "Vault mounted successfully",       icon: "✅", col: "#2ECC88" },
-                            { time: "01:45", msg: "Fingerprint #1 verified",          icon: "☝",  col: "#4E6BF5" },
-                            { time: "01:40", msg: "Hardware simulator connected",     icon: "⚡", col: "#F5A623" }
-                        ]
-                        delegate: Row {
-                            width: parent.width
-                            spacing: 12
-                            Text { text: modelData.icon; font.pixelSize: 14 }
-                            Text {
-                                text: modelData.time
-                                color: Theme.textMuted
-                                font { pixelSize: 12; family: "Inter" }
-                                Behavior on color { ColorAnimation { duration: 250 } }
-                            }
-                            Text {
-                                text: modelData.msg
-                                color: Theme.textSecondary
-                                font { pixelSize: 12; family: "Inter" }
-                                Behavior on color { ColorAnimation { duration: 250 } }
-                            }
-                        }
+                        anchors.centerIn: parent
+                        width: parent.width - 48
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        text: "Select a vault from the list to see details and unlock."
+                        color: Theme.textMuted
+                        font { pixelSize: 14; family: Theme.fontFamily }
                     }
                 }
             }
         }
-    }
-    FileDialog {
-        id: creationDialog
-        title: "Create New Vault Container"
-        fileMode: FileDialog.SaveFile
-        nameFilters: ["Vault Images (*.img)", "All Files (*)"]
-        onAccepted: {
-            vaultController.createNewVault(creationDialog.selectedFile)
         }
+    }
+
+    SetupProgressOverlay {
+        anchors.fill: parent
+        blurSource: pageContent
     }
 }
